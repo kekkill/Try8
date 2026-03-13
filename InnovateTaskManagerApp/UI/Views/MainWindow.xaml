@@ -14,9 +14,15 @@
             <TabItem Header="Debug">
                 <views:DebugView />
             </TabItem>
+
             <TabItem Header="Priorities">
                 <views:PrioritiesView />
             </TabItem>
+
+            <TabItem Header="Processes">
+                <views:ProcessesView />
+            </TabItem>
+
             <TabItem Header="Tasks">
                 <views:TasksView />
             </TabItem>

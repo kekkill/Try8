@@ -1,11 +1,10 @@
-﻿using Client.Application.Interfaces;
-using Client.Application.Models;
+﻿using System.Collections.Generic;
+using System.Net.Http;
+using System.Threading.Tasks;
+using Client.Application.Services;
 using Client.Application.Session;
 using InnovateTaskManagerApp.Application.Interfaces;
 using InnovateTaskManagerApp.Application.Models;
-using System.Collections.Generic;
-using System.Net.Http;
-using System.Threading.Tasks;
 
 namespace Client.Application.Services
 {

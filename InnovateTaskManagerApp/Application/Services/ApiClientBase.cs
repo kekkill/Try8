@@ -1,10 +1,12 @@
 ﻿using System;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
 using Client.Application.Session;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace Client.Application.Services
 {
@@ -23,11 +25,9 @@ namespace Client.Application.Services
         protected async Task<TResponse> GetAsync<TResponse>(string url, bool requiresAuthorization = true)
         {
             using (HttpRequestMessage request = CreateRequest(HttpMethod.Get, url, requiresAuthorization))
+            using (HttpResponseMessage response = await HttpClient.SendAsync(request))
             {
-                using (HttpResponseMessage response = await HttpClient.SendAsync(request))
-                {
-                    return await ReadResponseAsync<TResponse>(response);
-                }
+                return await ReadResponseAsync<TResponse>(response);
             }
         }
 
@@ -36,16 +36,10 @@ namespace Client.Application.Services
             TRequest requestBody,
             bool requiresAuthorization = true)
         {
-            using (HttpRequestMessage request = CreateRequestWithBody(
-                HttpMethod.Post,
-                url,
-                requestBody,
-                requiresAuthorization))
+            using (HttpRequestMessage request = CreateRequestWithBody(HttpMethod.Post, url, requestBody, requiresAuthorization))
+            using (HttpResponseMessage response = await HttpClient.SendAsync(request))
             {
-                using (HttpResponseMessage response = await HttpClient.SendAsync(request))
-                {
-                    return await ReadResponseAsync<TResponse>(response);
-                }
+                return await ReadResponseAsync<TResponse>(response);
             }
         }
 
@@ -54,16 +48,10 @@ namespace Client.Application.Services
             TRequest requestBody,
             bool requiresAuthorization = true)
         {
-            using (HttpRequestMessage request = CreateRequestWithBody(
-                HttpMethod.Post,
-                url,
-                requestBody,
-                requiresAuthorization))
+            using (HttpRequestMessage request = CreateRequestWithBody(HttpMethod.Post, url, requestBody, requiresAuthorization))
+            using (HttpResponseMessage response = await HttpClient.SendAsync(request))
             {
-                using (HttpResponseMessage response = await HttpClient.SendAsync(request))
-                {
-                    await EnsureSuccessAsync(response);
-                }
+                await EnsureSuccessAsync(response);
             }
         }
 
@@ -72,36 +60,26 @@ namespace Client.Application.Services
             TRequest requestBody,
             bool requiresAuthorization = true)
         {
-            using (HttpRequestMessage request = CreateRequestWithBody(
-                HttpMethod.Put,
-                url,
-                requestBody,
-                requiresAuthorization))
+            using (HttpRequestMessage request = CreateRequestWithBody(HttpMethod.Put, url, requestBody, requiresAuthorization))
+            using (HttpResponseMessage response = await HttpClient.SendAsync(request))
             {
-                using (HttpResponseMessage response = await HttpClient.SendAsync(request))
-                {
-                    await EnsureSuccessAsync(response);
-                }
+                await EnsureSuccessAsync(response);
             }
         }
 
         protected async Task DeleteAsync(string url, bool requiresAuthorization = true)
         {
             using (HttpRequestMessage request = CreateRequest(HttpMethod.Delete, url, requiresAuthorization))
+            using (HttpResponseMessage response = await HttpClient.SendAsync(request))
             {
-                using (HttpResponseMessage response = await HttpClient.SendAsync(request))
-                {
-                    await EnsureSuccessAsync(response);
-                }
+                await EnsureSuccessAsync(response);
             }
         }
 
         private HttpRequestMessage CreateRequest(HttpMethod method, string url, bool requiresAuthorization)
         {
             HttpRequestMessage request = new HttpRequestMessage(method, url);
-
             ApplyAuthorizationHeader(request, requiresAuthorization);
-
             return request;
         }
 
@@ -113,7 +91,6 @@ namespace Client.Application.Services
         {
             HttpRequestMessage request = CreateRequest(method, url, requiresAuthorization);
             request.Content = CreateJsonContent(requestBody);
-
             return request;
         }
 
@@ -121,7 +98,6 @@ namespace Client.Application.Services
         {
             string json = JsonConvert.SerializeObject(requestBody);
             StringContent content = new StringContent(json, Encoding.UTF8, "application/json");
-
             return content;
         }
 
@@ -137,8 +113,7 @@ namespace Client.Application.Services
                 throw new Exception("Not authenticated. Please login first.");
             }
 
-            request.Headers.Authorization =
-                new AuthenticationHeaderValue("Bearer", _session.Token);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _session.Token);
         }
 
         private async Task EnsureSuccessAsync(HttpResponseMessage response)
@@ -149,18 +124,8 @@ namespace Client.Application.Services
             }
 
             string body = await response.Content.ReadAsStringAsync();
-
-            if (!string.IsNullOrWhiteSpace(body))
-            {
-                throw new Exception(body);
-            }
-
-            throw new Exception(
-                "Request failed. Status code: " +
-                (int)response.StatusCode +
-                " (" +
-                response.StatusCode +
-                ").");
+            string message = BuildErrorMessage(response, body);
+            throw new Exception(message);
         }
 
         private async Task<TResponse> ReadResponseAsync<TResponse>(HttpResponseMessage response)
@@ -182,6 +147,61 @@ namespace Client.Application.Services
             }
 
             return result;
+        }
+
+        private string BuildErrorMessage(HttpResponseMessage response, string body)
+        {
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                return "Unauthorized. Token is missing, invalid, or expired.";
+            }
+
+            if (TryReadMessageFromJson(body, out string jsonMessage))
+            {
+                return jsonMessage;
+            }
+
+            if (!string.IsNullOrWhiteSpace(body))
+            {
+                return body;
+            }
+
+            return "Request failed. Status code: " + (int)response.StatusCode + " (" + response.StatusCode + ").";
+        }
+
+        private bool TryReadMessageFromJson(string body, out string message)
+        {
+            message = string.Empty;
+
+            if (string.IsNullOrWhiteSpace(body))
+            {
+                return false;
+            }
+
+            try
+            {
+                JToken token = JToken.Parse(body);
+
+                JToken? messageToken =
+                    token["message"] ??
+                    token["Message"] ??
+                    token["title"] ??
+                    token["Title"] ??
+                    token["error"] ??
+                    token["Error"];
+
+                if (messageToken == null)
+                {
+                    return false;
+                }
+
+                message = messageToken.ToString();
+                return !string.IsNullOrWhiteSpace(message);
+            }
+            catch
+            {
+                return false;
+            }
         }
     }
 }

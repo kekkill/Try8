@@ -10,11 +10,37 @@ namespace Api.Data
         {
         }
 
-        public DbSet<User> Users => Set<User>();
+        public DbSet<User> Users
+        {
+            get
+            {
+                return Set<User>();
+            }
+        }
 
-        public DbSet<TaskItem> Tasks => Set<TaskItem>();
+        public DbSet<TaskItem> Tasks
+        {
+            get
+            {
+                return Set<TaskItem>();
+            }
+        }
 
-        public DbSet<PriorityItem> Priorities => Set<PriorityItem>();
+        public DbSet<PriorityItem> Priorities
+        {
+            get
+            {
+                return Set<PriorityItem>();
+            }
+        }
+
+        public DbSet<ProcessItem> Processes
+        {
+            get
+            {
+                return Set<ProcessItem>();
+            }
+        }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -26,29 +52,40 @@ namespace Api.Data
                 .Property(x => x.Status)
                 .HasConversion<string>();
 
+            modelBuilder.Entity<TaskItem>()
+                .HasOne(x => x.Priority)
+                .WithMany()
+                .HasForeignKey(x => x.PriorityId)
+                .OnDelete(DeleteBehavior.SetNull);
+
             modelBuilder.Entity<PriorityItem>()
                 .HasIndex(x => x.Name)
                 .IsUnique();
 
-            modelBuilder.Entity<PriorityItem>().HasData(
-                new PriorityItem
-                {
-                    Id = 1,
-                    Name = "Low",
-                    Level = 1
-                },
-                new PriorityItem
-                {
-                    Id = 2,
-                    Name = "Medium",
-                    Level = 2
-                },
-                new PriorityItem
-                {
-                    Id = 3,
-                    Name = "High",
-                    Level = 3
-                });
+            modelBuilder.Entity<PriorityItem>()
+                .HasData(
+                    new PriorityItem
+                    {
+                        Id = 1,
+                        Name = "Low",
+                        Level = 1
+                    },
+                    new PriorityItem
+                    {
+                        Id = 2,
+                        Name = "Medium",
+                        Level = 2
+                    },
+                    new PriorityItem
+                    {
+                        Id = 3,
+                        Name = "High",
+                        Level = 3
+                    });
+
+            modelBuilder.Entity<ProcessItem>()
+                .HasIndex(x => new { x.OwnerUserId, x.Name })
+                .IsUnique();
 
             base.OnModelCreating(modelBuilder);
         }

@@ -15,10 +15,10 @@ namespace Api.Data.Repositories
 
         public async Task<List<TaskItem>> GetByOwnerUserId(int ownerUserId)
         {
-            IQueryable<TaskItem> query =
-                from t in _db.Tasks
-                where t.OwnerUserId == ownerUserId
-                select t;
+            IQueryable<TaskItem> query = _db.Tasks
+                .Include(task => task.Priority)
+                .Where(task => task.OwnerUserId == ownerUserId)
+                .OrderByDescending(task => task.Id);
 
             List<TaskItem> tasks = await query.ToListAsync();
             return tasks;
@@ -26,10 +26,9 @@ namespace Api.Data.Repositories
 
         public async Task<TaskItem?> GetById(int id)
         {
-            IQueryable<TaskItem> query =
-                from t in _db.Tasks
-                where t.Id == id
-                select t;
+            IQueryable<TaskItem> query = _db.Tasks
+                .Include(task => task.Priority)
+                .Where(task => task.Id == id);
 
             TaskItem? task = await query.SingleOrDefaultAsync();
             return task;

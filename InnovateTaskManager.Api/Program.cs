@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Text;
 using Api.Application.Interfaces;
 using Api.Application.Security;
@@ -18,6 +20,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(ConfigureSwagger);
 
 string? connectionString = builder.Configuration.GetConnectionString("Default");
+
 if (string.IsNullOrWhiteSpace(connectionString))
 {
     throw new InvalidOperationException("Connection string 'Default' is not configured.");
@@ -27,19 +30,24 @@ builder.Services.AddDbContext<AppDbContext>(ConfigureDbContext);
 
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<ITaskRepository, TaskRepository>();
+builder.Services.AddScoped<IProcessRepository, ProcessRepository>();
 
 builder.Services.AddScoped<IPasswordService, PasswordService>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
+
 builder.Services.AddScoped<IPriorityService, PriorityService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ITaskService, TaskService>();
+builder.Services.AddScoped<IProcessService, ProcessService>();
 
 IConfigurationSection jwtSection = builder.Configuration.GetSection("Jwt");
 string? issuer = jwtSection["Issuer"];
 string? audience = jwtSection["Audience"];
 string? key = jwtSection["Key"];
 
-if (string.IsNullOrWhiteSpace(issuer) || string.IsNullOrWhiteSpace(audience) || string.IsNullOrWhiteSpace(key))
+if (string.IsNullOrWhiteSpace(issuer) ||
+    string.IsNullOrWhiteSpace(audience) ||
+    string.IsNullOrWhiteSpace(key))
 {
     throw new InvalidOperationException("Jwt settings are not configured (Issuer/Audience/Key).");
 }
@@ -96,7 +104,7 @@ void ConfigureJwtBearer(JwtBearerOptions options)
 void ConfigureSwagger(SwaggerGenOptions options)
 {
     OpenApiSecurityScheme bearerScheme = new OpenApiSecurityScheme();
-    bearerScheme.Description = "¬ведите JWT токен в формате: Bearer {token}";
+    bearerScheme.Description = "Enter JWT token in format: Bearer {token}";
     bearerScheme.Name = "Authorization";
     bearerScheme.In = ParameterLocation.Header;
     bearerScheme.Type = SecuritySchemeType.Http;

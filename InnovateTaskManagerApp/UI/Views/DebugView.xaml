@@ -3,25 +3,50 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:prism="http://prismlibrary.com/"
              prism:ViewModelLocator.AutoWireViewModel="True">
-    <Grid Margin="12">
+
+    <Grid Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="13.257"/>
-            <RowDefinition Height="44.218"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <TextBlock Text="Debug" FontSize="16" FontWeight="Bold" Margin="0,1,0,0"/>
-
-        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,1,0,12">
-            <Button Content="Ping" Width="120" Margin="0,0,12,0" Command="{Binding PingCommand}"/>
-            <Button Content="WhoAmI" Width="120" Command="{Binding MeCommand}"/>
+        <StackPanel Margin="0,0,0,14">
+            <TextBlock Text="Service check"
+                       FontSize="20"
+                       FontWeight="SemiBold"/>
+            <TextBlock Text="Проверка доступности API и текущего пользователя."
+                       Margin="0,4,0,0"
+                       Foreground="#666666"/>
         </StackPanel>
 
-        <TextBox Grid.Row="2"
-                 Text="{Binding OutputText}"
-                 IsReadOnly="True"
-                 VerticalScrollBarVisibility="Auto"
-                 TextWrapping="Wrap" Margin="0,28,0,0" Grid.RowSpan="2"/>
+        <StackPanel Grid.Row="1"
+                    Orientation="Horizontal"
+                    Margin="0,0,0,12">
+            <Button Content="Ping"
+                    Width="110"
+                    Height="32"
+                    Margin="0,0,10,0"
+                    Command="{Binding PingCommand}"/>
+
+            <Button Content="Who am I"
+                    Width="110"
+                    Height="32"
+                    Command="{Binding MeCommand}"/>
+        </StackPanel>
+
+        <Border Grid.Row="2"
+                Padding="10"
+                Background="#FAFAFA"
+                BorderBrush="#D9D9D9"
+                BorderThickness="1"
+                CornerRadius="4">
+            <TextBox Text="{Binding OutputText}"
+                     IsReadOnly="True"
+                     BorderThickness="0"
+                     Background="Transparent"
+                     VerticalScrollBarVisibility="Auto"
+                     TextWrapping="Wrap"/>
+        </Border>
     </Grid>
 </UserControl>

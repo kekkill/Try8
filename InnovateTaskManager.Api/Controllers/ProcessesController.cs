@@ -1,7 +1,5 @@
-﻿using System.Collections.Generic;
-using System.IdentityModel.Tokens.Jwt;
+﻿using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using System.Threading.Tasks;
 using Api.Application.Interfaces;
 using Api.Dtos;
 using Microsoft.AspNetCore.Authorization;

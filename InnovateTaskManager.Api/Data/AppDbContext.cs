@@ -58,6 +58,12 @@ namespace Api.Data
                 .HasForeignKey(x => x.PriorityId)
                 .OnDelete(DeleteBehavior.SetNull);
 
+            modelBuilder.Entity<TaskItem>()
+                .HasOne(x => x.Process)
+                .WithMany(x => x.Tasks)
+                .HasForeignKey(x => x.ProcessId)
+                .OnDelete(DeleteBehavior.SetNull);
+
             modelBuilder.Entity<PriorityItem>()
                 .HasIndex(x => x.Name)
                 .IsUnique();

@@ -114,6 +114,9 @@ namespace Api.Migrations
                     b.Property<int?>("PriorityId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("ProcessId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -125,6 +128,8 @@ namespace Api.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("PriorityId");
+
+                    b.HasIndex("ProcessId");
 
                     b.ToTable("Tasks");
                 });
@@ -164,7 +169,19 @@ namespace Api.Migrations
                         .HasForeignKey("PriorityId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("Api.Domain.Entities.ProcessItem", "Process")
+                        .WithMany("Tasks")
+                        .HasForeignKey("ProcessId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Priority");
+
+                    b.Navigation("Process");
+                });
+
+            modelBuilder.Entity("Api.Domain.Entities.ProcessItem", b =>
+                {
+                    b.Navigation("Tasks");
                 });
 #pragma warning restore 612, 618
         }

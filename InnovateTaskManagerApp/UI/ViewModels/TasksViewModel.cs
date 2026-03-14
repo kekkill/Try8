@@ -1,6 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using InnovateTaskManagerApp.Application.Interfaces;
 using InnovateTaskManagerApp.Application.Models;
 using Prism.Commands;
@@ -34,10 +32,6 @@ namespace InnovateTaskManagerApp.UI.ViewModels
             Tasks = new ObservableCollection<TaskResponse>();
             AvailablePriorities = new ObservableCollection<PriorityResponse>();
             AvailableStatuses = new ObservableCollection<string>();
-
-            AvailableStatuses.Add("New");
-            AvailableStatuses.Add("InProgress");
-            AvailableStatuses.Add("Done");
 
             _newTitle = string.Empty;
             _newDescription = string.Empty;

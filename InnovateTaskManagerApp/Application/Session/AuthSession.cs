@@ -1,4 +1,4 @@
-﻿namespace Client.Application.Session
+﻿namespace InnovateTaskManagerApp.Application.Session
 {
     public class AuthSession
     {

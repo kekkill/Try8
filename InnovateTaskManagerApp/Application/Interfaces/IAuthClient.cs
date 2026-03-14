@@ -1,6 +1,6 @@
-﻿using Client.Application.Models;
+﻿using InnovateTaskManagerApp.Application.Models;
 
-namespace Client.Application.Interfaces
+namespace InnovateTaskManagerApp.Application.Interfaces
 {
     public interface IAuthClient
     {

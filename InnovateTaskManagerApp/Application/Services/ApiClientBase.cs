@@ -1,14 +1,12 @@
-﻿using System;
-using System.Net;
+﻿using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
-using System.Threading.Tasks;
-using Client.Application.Session;
+using InnovateTaskManagerApp.Application.Session;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
-namespace Client.Application.Services
+namespace InnovateTaskManagerApp.Application.Services
 {
     public abstract class ApiClientBase
     {

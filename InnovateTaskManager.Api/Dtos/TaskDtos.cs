@@ -3,10 +3,9 @@
     public class CreateTaskRequest
     {
         public string Title { get; set; }
-
         public string? Description { get; set; }
-
         public int? PriorityId { get; set; }
+        public int? ProcessId { get; set; }
 
         public CreateTaskRequest()
         {
@@ -17,12 +16,10 @@
     public class UpdateTaskRequest
     {
         public string Title { get; set; }
-
         public string? Description { get; set; }
-
         public string? Status { get; set; }
-
         public int? PriorityId { get; set; }
+        public int? ProcessId { get; set; }
 
         public UpdateTaskRequest()
         {
@@ -33,16 +30,13 @@
     public class TaskResponse
     {
         public int Id { get; set; }
-
         public string Title { get; set; }
-
         public string? Description { get; set; }
-
         public string Status { get; set; }
-
         public int? PriorityId { get; set; }
-
         public string? PriorityName { get; set; }
+        public int? ProcessId { get; set; }
+        public string? ProcessName { get; set; }
 
         public TaskResponse()
         {

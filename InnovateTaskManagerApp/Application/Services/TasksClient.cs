@@ -1,12 +1,9 @@
-﻿using System.Collections.Generic;
-using System.Net.Http;
-using System.Threading.Tasks;
-using Client.Application.Services;
-using Client.Application.Session;
+﻿using System.Net.Http;
+using InnovateTaskManagerApp.Application.Session;
 using InnovateTaskManagerApp.Application.Interfaces;
 using InnovateTaskManagerApp.Application.Models;
 
-namespace Client.Application.Services
+namespace InnovateTaskManagerApp.Application.Services
 {
     public class TasksClient : ApiClientBase, ITasksClient
     {

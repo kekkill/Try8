@@ -1,6 +1,4 @@
-﻿using System.Collections.Generic;
-using System.Threading.Tasks;
-using InnovateTaskManagerApp.Application.Models;
+﻿using InnovateTaskManagerApp.Application.Models;
 
 namespace InnovateTaskManagerApp.Application.Interfaces
 {

@@ -1,9 +1,6 @@
 ﻿using System.Net.Http;
-using System.Threading.Tasks;
-using Client.Application.Models;
-using Client.Application.Services;
-using Client.Application.Session;
 using InnovateTaskManagerApp.Application.Models;
+using InnovateTaskManagerApp.Application.Session;
 
 namespace InnovateTaskManagerApp.Application.Services
 {

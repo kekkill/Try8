@@ -1,11 +1,8 @@
-﻿using System;
-using System.Net.Http;
+﻿using System.Net.Http;
 using System.Windows;
-using Client.Application.Interfaces;
-using Client.Application.Services;
-using Client.Application.Session;
 using InnovateTaskManagerApp.Application.Interfaces;
 using InnovateTaskManagerApp.Application.Services;
+using InnovateTaskManagerApp.Application.Session;
 using InnovateTaskManagerApp.UI.Views;
 using Prism.DryIoc;
 using Prism.Ioc;

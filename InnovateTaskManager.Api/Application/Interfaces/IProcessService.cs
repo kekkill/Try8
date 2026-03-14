@@ -1,6 +1,4 @@
-﻿using System.Collections.Generic;
-using System.Threading.Tasks;
-using Api.Dtos;
+﻿using Api.Dtos;
 
 namespace Api.Application.Interfaces
 {

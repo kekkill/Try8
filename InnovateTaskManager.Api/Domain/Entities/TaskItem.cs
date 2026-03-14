@@ -17,5 +17,9 @@ namespace Api.Domain.Entities
         public int? PriorityId { get; set; }
 
         public PriorityItem? Priority { get; set; }
+
+        public int? ProcessId { get; set; }
+
+        public ProcessItem? Process { get; set; }
     }
 }

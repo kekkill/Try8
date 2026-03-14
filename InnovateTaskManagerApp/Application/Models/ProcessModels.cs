@@ -1,6 +1,4 @@
-﻿using System;
-
-namespace InnovateTaskManagerApp.Application.Models
+﻿namespace InnovateTaskManagerApp.Application.Models
 {
     public class CreateProcessRequest
     {

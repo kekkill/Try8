@@ -1,12 +1,8 @@
-﻿using Client.Application.Interfaces;
-using Client.Application.Models;
-using InnovateTaskManagerApp.Application.Interfaces;
+﻿using InnovateTaskManagerApp.Application.Interfaces;
 using InnovateTaskManagerApp.Application.Models;
 using Prism.Commands;
 using Prism.Mvvm;
-using System;
 using System.Collections.ObjectModel;
-using System.Threading.Tasks;
 
 namespace InnovateTaskManagerApp.UI.ViewModels
 {

@@ -5,27 +5,37 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:views="clr-namespace:InnovateTaskManagerApp.UI.Views"
         mc:Ignorable="d"
-        Title="MainWindow"
-        Height="600"
-        Width="950">
+        Title="Innovate Task Manager"
+        Height="620"
+        Width="980"
+        MinHeight="620"
+        MinWidth="980"
+        Background="#F5F5F5">
 
-    <Grid>
-        <TabControl>
-            <TabItem Header="Debug">
-                <views:DebugView />
-            </TabItem>
+    <Grid Margin="12">
+        <Border Background="White"
+                BorderBrush="#D8D8D8"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="10">
 
-            <TabItem Header="Priorities">
-                <views:PrioritiesView />
-            </TabItem>
+            <TabControl>
+                <TabItem Header="Debug">
+                    <views:DebugView />
+                </TabItem>
 
-            <TabItem Header="Processes">
-                <views:ProcessesView />
-            </TabItem>
+                <TabItem Header="Priorities">
+                    <views:PrioritiesView />
+                </TabItem>
 
-            <TabItem Header="Tasks">
-                <views:TasksView />
-            </TabItem>
-        </TabControl>
+                <TabItem Header="Processes">
+                    <views:ProcessesView />
+                </TabItem>
+
+                <TabItem Header="Tasks">
+                    <views:TasksView />
+                </TabItem>
+            </TabControl>
+        </Border>
     </Grid>
 </Window>

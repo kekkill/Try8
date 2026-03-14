@@ -5,9 +5,11 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:prism="http://prismlibrary.com/"
              prism:ViewModelLocator.AutoWireViewModel="True"
-             mc:Ignorable="d">
+             mc:Ignorable="d"
+             MinWidth="920"
+             MinHeight="540">
 
-    <Grid Margin="12">
+    <Grid Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -15,152 +17,226 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0"
+        <StackPanel Margin="0,0,0,16">
+            <TextBlock Text="Tasks"
+                       FontSize="22"
+                       FontWeight="SemiBold"/>
+            <TextBlock Text="Create tasks, update them and review current status."
+                       Margin="0,4,0,0"
+                       Foreground="#666666"/>
+        </StackPanel>
+
+        <StackPanel Grid.Row="1"
                     Orientation="Horizontal"
-                    Margin="0,0,0,12">
+                    Margin="0,0,0,14">
             <Button Content="Refresh"
                     Width="110"
-                    Margin="0,0,8,0"
+                    Height="32"
+                    Margin="0,0,10,0"
                     Command="{Binding RefreshCommand}" />
-
             <Button Content="Clear selection"
                     Width="130"
+                    Height="32"
                     Command="{Binding ClearSelectionCommand}" />
         </StackPanel>
 
-        <Grid Grid.Row="1"
-              Margin="0,0,0,12">
+        <Grid Grid.Row="2" Margin="0,0,0,14">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="12" />
-                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" MinWidth="340"/>
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="*" MinWidth="340"/>
             </Grid.ColumnDefinitions>
 
             <Border Grid.Column="0"
-                    Padding="12"
-                    BorderBrush="LightGray"
-                    BorderThickness="1">
-                <StackPanel>
-                    <TextBlock Text="Create task"
+                    Padding="14"
+                    Background="#FAFAFA"
+                    BorderBrush="#D9D9D9"
+                    BorderThickness="1"
+                    CornerRadius="4">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Text="New task"
                                FontSize="16"
-                               FontWeight="Bold" />
+                               FontWeight="SemiBold" />
 
-                    <TextBlock Margin="0,12,0,4"
+                    <TextBlock Grid.Row="1"
+                               Margin="0,12,0,6"
                                Text="Title" />
-                    <TextBox Text="{Binding NewTitle, UpdateSourceTrigger=PropertyChanged}" />
 
-                    <TextBlock Margin="0,12,0,4"
+                    <TextBox Grid.Row="2"
+                             Text="{Binding NewTitle, UpdateSourceTrigger=PropertyChanged}"
+                             Height="32"
+                             Padding="8,4" />
+
+                    <TextBlock Grid.Row="3"
+                               Margin="0,12,0,6"
                                Text="Description" />
-                    <TextBox Text="{Binding NewDescription, UpdateSourceTrigger=PropertyChanged}"
-                             Height="90"
+
+                    <TextBox Grid.Row="4"
+                             Text="{Binding NewDescription, UpdateSourceTrigger=PropertyChanged}"
+                             MinHeight="90"
+                             Padding="8,6"
                              AcceptsReturn="True"
                              TextWrapping="Wrap"
                              VerticalScrollBarVisibility="Auto" />
 
-                    <TextBlock Margin="0,12,0,4"
-                               Text="Priority" />
-                    <ComboBox ItemsSource="{Binding AvailablePriorities}"
-                              DisplayMemberPath="Name"
-                              SelectedValuePath="Id"
-                              SelectedValue="{Binding NewPriorityId, Mode=TwoWay}" />
+                    <Grid Grid.Row="5" Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="120" />
+                        </Grid.ColumnDefinitions>
 
-                    <Button Content="Create"
-                            Width="110"
-                            Margin="0,16,0,0"
-                            HorizontalAlignment="Left"
-                            Command="{Binding CreateCommand}" />
-                </StackPanel>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Priority" Margin="0,0,0,6" />
+                            <ComboBox ItemsSource="{Binding AvailablePriorities}"
+                                      DisplayMemberPath="Name"
+                                      SelectedValuePath="Id"
+                                      SelectedValue="{Binding NewPriorityId, Mode=TwoWay}"
+                                      Height="32" />
+                        </StackPanel>
+
+                        <Button Grid.Column="2"
+                                Content="Create"
+                                Height="32"
+                                VerticalAlignment="Bottom"
+                                Command="{Binding CreateCommand}" />
+                    </Grid>
+                </Grid>
             </Border>
 
             <Border Grid.Column="2"
-                    Padding="12"
-                    BorderBrush="LightGray"
-                    BorderThickness="1">
-                <StackPanel>
-                    <TextBlock Text="Edit selected task"
-                               FontSize="16"
-                               FontWeight="Bold" />
+                    Padding="14"
+                    Background="#FAFAFA"
+                    BorderBrush="#D9D9D9"
+                    BorderThickness="1"
+                    CornerRadius="4">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
 
-                    <TextBlock Margin="0,6,0,0"
-                               Foreground="Gray"
-                               Text="Select a task in the table below, then change the fields here." />
+                    <StackPanel>
+                        <TextBlock Text="Selected task"
+                                   FontSize="16"
+                                   FontWeight="SemiBold" />
+                        <TextBlock Margin="0,4,0,0"
+                                   Foreground="#666666"
+                                   Text="Choose a row in the table and edit it here." />
+                    </StackPanel>
 
-                    <TextBlock Margin="0,12,0,4"
+                    <TextBlock Grid.Row="1"
+                               Margin="0,12,0,6"
                                Text="Title" />
-                    <TextBox Text="{Binding EditTitle, UpdateSourceTrigger=PropertyChanged}" />
 
-                    <TextBlock Margin="0,12,0,4"
+                    <TextBox Grid.Row="2"
+                             Text="{Binding EditTitle, UpdateSourceTrigger=PropertyChanged}"
+                             Height="32"
+                             Padding="8,4" />
+
+                    <TextBlock Grid.Row="3"
+                               Margin="0,12,0,6"
                                Text="Description" />
-                    <TextBox Text="{Binding EditDescription, UpdateSourceTrigger=PropertyChanged}"
-                             Height="90"
+
+                    <TextBox Grid.Row="4"
+                             Text="{Binding EditDescription, UpdateSourceTrigger=PropertyChanged}"
+                             MinHeight="90"
+                             Padding="8,6"
                              AcceptsReturn="True"
                              TextWrapping="Wrap"
                              VerticalScrollBarVisibility="Auto" />
 
-                    <TextBlock Margin="0,12,0,4"
-                               Text="Status" />
-                    <ComboBox ItemsSource="{Binding AvailableStatuses}"
-                              SelectedItem="{Binding EditStatus, Mode=TwoWay}" />
+                    <Grid Grid.Row="5" Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
 
-                    <TextBlock Margin="0,12,0,4"
-                               Text="Priority" />
-                    <ComboBox ItemsSource="{Binding AvailablePriorities}"
-                              DisplayMemberPath="Name"
-                              SelectedValuePath="Id"
-                              SelectedValue="{Binding EditPriorityId, Mode=TwoWay}" />
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Status" Margin="0,0,0,6" />
+                            <ComboBox ItemsSource="{Binding AvailableStatuses}"
+                                      SelectedItem="{Binding EditStatus, Mode=TwoWay}"
+                                      Height="32" />
+                        </StackPanel>
 
-                    <StackPanel Orientation="Horizontal"
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Priority" Margin="0,0,0,6" />
+                            <ComboBox ItemsSource="{Binding AvailablePriorities}"
+                                      DisplayMemberPath="Name"
+                                      SelectedValuePath="Id"
+                                      SelectedValue="{Binding EditPriorityId, Mode=TwoWay}"
+                                      Height="32" />
+                        </StackPanel>
+                    </Grid>
+
+                    <StackPanel Grid.Row="6"
+                                Orientation="Horizontal"
                                 Margin="0,16,0,0">
                         <Button Content="Update"
                                 Width="110"
-                                Margin="0,0,8,0"
+                                Height="32"
+                                Margin="0,0,10,0"
                                 Command="{Binding UpdateCommand}" />
-
                         <Button Content="Delete"
                                 Width="110"
+                                Height="32"
                                 Command="{Binding DeleteCommand}" />
                     </StackPanel>
-                </StackPanel>
+                </Grid>
             </Border>
         </Grid>
 
-        <Border Grid.Row="2"
-                Padding="8"
-                Margin="0,0,0,12"
-                BorderBrush="LightGray"
-                BorderThickness="1">
-            <TextBlock Text="{Binding StatusText}"
-                       TextWrapping="Wrap" />
-        </Border>
+        <Grid Grid.Row="3">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
 
-        <DataGrid Grid.Row="3"
-                  ItemsSource="{Binding Tasks}"
-                  SelectedItem="{Binding SelectedTask, Mode=TwoWay}"
-                  AutoGenerateColumns="False"
-                  IsReadOnly="True"
-                  CanUserAddRows="False"
-                  SelectionMode="Single">
-            <DataGrid.Columns>
-                <DataGridTextColumn Header="Id"
-                                    Binding="{Binding Id}"
-                                    Width="70" />
+            <Border Padding="10"
+                    Margin="0,0,0,12"
+                    Background="#FAFAFA"
+                    BorderBrush="#D9D9D9"
+                    BorderThickness="1"
+                    CornerRadius="4">
+                <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" />
+            </Border>
 
-                <DataGridTextColumn Header="Title"
-                                    Binding="{Binding Title}"
-                                    Width="180" />
-
-                <DataGridTextColumn Header="Description"
-                                    Binding="{Binding Description}"
-                                    Width="*" />
-
-                <DataGridTextColumn Header="Status"
-                                    Binding="{Binding Status}"
-                                    Width="120" />
-
-                <DataGridTextColumn Header="Priority"
-                                    Binding="{Binding PriorityName}"
-                                    Width="140" />
-            </DataGrid.Columns>
-        </DataGrid>
+            <Border Grid.Row="1"
+                    Padding="8"
+                    Background="White"
+                    BorderBrush="#D9D9D9"
+                    BorderThickness="1"
+                    CornerRadius="4">
+                <DataGrid ItemsSource="{Binding Tasks}"
+                          SelectedItem="{Binding SelectedTask, Mode=TwoWay}"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"
+                          CanUserAddRows="False"
+                          SelectionMode="Single">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Id" Binding="{Binding Id}" Width="70" />
+                        <DataGridTextColumn Header="Title" Binding="{Binding Title}" Width="180" />
+                        <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="*" />
+                        <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="120" />
+                        <DataGridTextColumn Header="Priority" Binding="{Binding PriorityName}" Width="140" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Border>
+        </Grid>
     </Grid>
 </UserControl>

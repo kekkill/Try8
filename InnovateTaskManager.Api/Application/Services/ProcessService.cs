@@ -1,20 +1,21 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Threading.Tasks;
-using Api.Application.Interfaces;
+﻿using Api.Application.Interfaces;
+using Api.Data;
 using Api.Domain.Entities;
 using Api.Domain.Exceptions;
 using Api.Dtos;
+using Microsoft.EntityFrameworkCore;
 
 namespace Api.Application.Services
 {
     public class ProcessService : IProcessService
     {
         private readonly IProcessRepository _processes;
+        private readonly AppDbContext _dbContext;
 
-        public ProcessService(IProcessRepository processes)
+        public ProcessService(IProcessRepository processes, AppDbContext dbContext)
         {
             _processes = processes;
+            _dbContext = dbContext;
         }
 
         public async Task<List<ProcessResponse>> GetMyProcesses(int userId)
@@ -24,7 +25,7 @@ namespace Api.Application.Services
 
             foreach (ProcessItem process in processes)
             {
-                ProcessResponse response = MapToResponse(process);
+                ProcessResponse response = await MapToResponse(process);
                 result.Add(response);
             }
 
@@ -52,14 +53,13 @@ namespace Api.Application.Services
             await _processes.Add(process);
             await _processes.SaveChanges();
 
-            ProcessResponse response = MapToResponse(process);
+            ProcessResponse response = await MapToResponse(process);
             return response;
         }
 
         public async Task<ProcessResponse> GetById(int userId, int id)
         {
             ProcessItem? process = await _processes.GetById(id);
-
             if (process == null)
             {
                 throw new NotFoundException("Process not found.");
@@ -70,7 +70,7 @@ namespace Api.Application.Services
                 throw new ForbiddenException("You do not have access to this process.");
             }
 
-            ProcessResponse response = MapToResponse(process);
+            ProcessResponse response = await MapToResponse(process);
             return response;
         }
 
@@ -80,7 +80,6 @@ namespace Api.Application.Services
             string? description = NormalizeOptionalText(request.Description);
 
             ProcessItem? process = await _processes.GetById(id);
-
             if (process == null)
             {
                 throw new NotFoundException("Process not found.");
@@ -107,7 +106,6 @@ namespace Api.Application.Services
         public async Task Delete(int userId, int id)
         {
             ProcessItem? process = await _processes.GetById(id);
-
             if (process == null)
             {
                 throw new NotFoundException("Process not found.");
@@ -144,14 +142,34 @@ namespace Api.Application.Services
             return value.Trim();
         }
 
-        private static ProcessResponse MapToResponse(ProcessItem process)
+        private async Task<ProcessResponse> MapToResponse(ProcessItem process)
         {
+            List<TaskItem> tasks = await _dbContext.Tasks
+                .AsNoTracking()
+                .Include(x => x.Priority)
+                .Where(x => x.ProcessId == process.Id)
+                .ToListAsync();
+
             ProcessResponse response = new ProcessResponse();
             response.Id = process.Id;
             response.Name = process.Name;
             response.Description = process.Description;
             response.CreatedAt = process.CreatedAt;
             response.UpdatedAt = process.UpdatedAt;
+
+            foreach (TaskItem task in tasks)
+            {
+                ProcessTaskResponse taskResponse = new ProcessTaskResponse();
+                taskResponse.Id = task.Id;
+                taskResponse.Title = task.Title;
+                taskResponse.Description = task.Description;
+                taskResponse.Status = task.Status.ToString();
+                taskResponse.PriorityId = task.PriorityId;
+                taskResponse.PriorityName = task.Priority != null ? task.Priority.Name : null;
+                taskResponse.ProcessId = task.ProcessId;
+
+                response.Tasks.Add(taskResponse);
+            }
 
             return response;
         }

@@ -1,4 +1,4 @@
-﻿namespace Client.Application.Models
+﻿namespace InnovateTaskManagerApp.Application.Models
 {
     public class RegisterRequest
     {

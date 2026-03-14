@@ -1,6 +1,4 @@
-﻿using System;
-
-namespace Api.Domain.Entities
+﻿namespace Api.Domain.Entities
 {
     public class ProcessItem
     {
@@ -15,5 +13,7 @@ namespace Api.Domain.Entities
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
         public DateTime? UpdatedAt { get; set; }
+
+        public ICollection<TaskItem> Tasks { get; set; } = new List<TaskItem>();
     }
 }

@@ -26,7 +26,7 @@ namespace Api.Application.Services
 
             foreach (TaskItem task in tasks)
             {
-                TaskResponse response = MapToResponse(task);
+                TaskResponse response = await MapToResponse(task);
                 result.Add(response);
             }
 
@@ -37,7 +37,10 @@ namespace Api.Application.Services
         {
             ValidateTitle(request.Title);
             ValidatePriorityId(request.PriorityId);
+            ValidateProcessId(request.ProcessId);
+
             await EnsurePriorityExists(request.PriorityId);
+            await EnsureProcessExistsAndAccessible(userId, request.ProcessId);
 
             TaskItem task = new TaskItem();
             task.OwnerUserId = userId;
@@ -45,6 +48,7 @@ namespace Api.Application.Services
             task.Description = NormalizeText(request.Description);
             task.Status = TaskItemStatus.New;
             task.PriorityId = request.PriorityId;
+            task.ProcessId = request.ProcessId;
 
             await _tasks.Add(task);
             await _tasks.SaveChanges();
@@ -55,14 +59,13 @@ namespace Api.Application.Services
                 throw new NotFoundException("Created task not found");
             }
 
-            TaskResponse response = MapToResponse(createdTask);
+            TaskResponse response = await MapToResponse(createdTask);
             return response;
         }
 
         public async Task<TaskResponse> GetById(int userId, int id)
         {
             TaskItem? task = await _tasks.GetById(id);
-
             if (task == null)
             {
                 throw new NotFoundException("Task not found");
@@ -73,7 +76,7 @@ namespace Api.Application.Services
                 throw new ForbiddenException("You do not have access to this task");
             }
 
-            TaskResponse response = MapToResponse(task);
+            TaskResponse response = await MapToResponse(task);
             return response;
         }
 
@@ -81,10 +84,12 @@ namespace Api.Application.Services
         {
             ValidateTitle(request.Title);
             ValidatePriorityId(request.PriorityId);
+            ValidateProcessId(request.ProcessId);
+
             await EnsurePriorityExists(request.PriorityId);
+            await EnsureProcessExistsAndAccessible(userId, request.ProcessId);
 
             TaskItem? task = await _tasks.GetById(id);
-
             if (task == null)
             {
                 throw new NotFoundException("Task not found");
@@ -98,6 +103,7 @@ namespace Api.Application.Services
             task.Title = request.Title.Trim();
             task.Description = NormalizeText(request.Description);
             task.PriorityId = request.PriorityId;
+            task.ProcessId = request.ProcessId;
 
             if (!string.IsNullOrWhiteSpace(request.Status))
             {
@@ -118,7 +124,6 @@ namespace Api.Application.Services
         public async Task Delete(int userId, int id)
         {
             TaskItem? task = await _tasks.GetById(id);
-
             if (task == null)
             {
                 throw new NotFoundException("Task not found");
@@ -149,6 +154,14 @@ namespace Api.Application.Services
             }
         }
 
+        private static void ValidateProcessId(int? processId)
+        {
+            if (processId.HasValue && processId.Value <= 0)
+            {
+                throw new ValidationException("ProcessId must be greater than 0");
+            }
+        }
+
         private async Task EnsurePriorityExists(int? priorityId)
         {
             if (!priorityId.HasValue)
@@ -157,10 +170,28 @@ namespace Api.Application.Services
             }
 
             bool exists = await _dbContext.Priorities.AnyAsync(priority => priority.Id == priorityId.Value);
-
             if (!exists)
             {
                 throw new ValidationException("Priority not found");
+            }
+        }
+
+        private async Task EnsureProcessExistsAndAccessible(int userId, int? processId)
+        {
+            if (!processId.HasValue)
+            {
+                return;
+            }
+
+            ProcessItem? process = await _dbContext.Processes.FirstOrDefaultAsync(x => x.Id == processId.Value);
+            if (process == null)
+            {
+                throw new ValidationException("Process not found");
+            }
+
+            if (process.OwnerUserId != userId)
+            {
+                throw new ForbiddenException("You do not have access to this process");
             }
         }
 
@@ -174,8 +205,22 @@ namespace Api.Application.Services
             return value.Trim();
         }
 
-        private static TaskResponse MapToResponse(TaskItem task)
+        private async Task<TaskResponse> MapToResponse(TaskItem task)
         {
+            string? processName = null;
+
+            if (task.ProcessId.HasValue)
+            {
+                ProcessItem? process = await _dbContext.Processes
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.Id == task.ProcessId.Value);
+
+                if (process != null)
+                {
+                    processName = process.Name;
+                }
+            }
+
             TaskResponse response = new TaskResponse();
             response.Id = task.Id;
             response.Title = task.Title;
@@ -183,6 +228,8 @@ namespace Api.Application.Services
             response.Status = task.Status.ToString();
             response.PriorityId = task.PriorityId;
             response.PriorityName = task.Priority != null ? task.Priority.Name : null;
+            response.ProcessId = task.ProcessId;
+            response.ProcessName = processName;
 
             return response;
         }

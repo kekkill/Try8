@@ -1,5 +1,4 @@
-﻿using System.Linq;
-using InnovateTaskManagerApp.Application.Interfaces;
+﻿using InnovateTaskManagerApp.Application.Interfaces;
 using Prism.Ioc;
 using WpfApplication = global::System.Windows.Application;
 using WpfWindow = global::System.Windows.Window;

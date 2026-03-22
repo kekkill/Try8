@@ -1,5 +1,4 @@
 ﻿using Api.Domain.Entities;
-using Api.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace Api.Data;

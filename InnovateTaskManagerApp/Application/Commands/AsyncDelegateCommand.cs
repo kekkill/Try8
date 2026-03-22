@@ -1,6 +1,4 @@
-﻿using System;
-using System.Threading.Tasks;
-using System.Windows.Input;
+﻿using System.Windows.Input;
 using WpfApplication = global::System.Windows.Application;
 
 namespace InnovateTaskManagerApp.Application.Commands

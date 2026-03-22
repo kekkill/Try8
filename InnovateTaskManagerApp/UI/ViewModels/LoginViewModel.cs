@@ -1,8 +1,7 @@
-﻿using InnovateTaskManagerApp.Application.Interfaces;
+﻿using InnovateTaskManagerApp.Application.Commands;
+using InnovateTaskManagerApp.Application.Interfaces;
 using InnovateTaskManagerApp.Application.Models;
 using InnovateTaskManagerApp.UI.Views;
-using Prism.Commands;
-using Prism.Ioc;
 using Prism.Mvvm;
 
 namespace InnovateTaskManagerApp.UI.ViewModels
@@ -10,26 +9,21 @@ namespace InnovateTaskManagerApp.UI.ViewModels
     public class LoginViewModel : BindableBase
     {
         private readonly IAuthClient _authClient;
-        private readonly IContainerProvider _container;
+        private readonly IWindowService _windowService;
 
-        private string _userName;
-        private string _password;
-        private string _errorText;
+        private string _userName = string.Empty;
+        private string _password = string.Empty;
+        private string _errorText = string.Empty;
+        private bool _isBusy;
 
-        public LoginViewModel(IAuthClient authClient, IContainerProvider container)
+        public LoginViewModel(IAuthClient authClient, IWindowService windowService)
         {
             _authClient = authClient;
-            _container = container;
+            _windowService = windowService;
 
-            _userName = string.Empty;
-            _password = string.Empty;
-            _errorText = string.Empty;
-
-            LoginCommand = new DelegateCommand(ExecuteLogin);
-            OpenRegisterCommand = new DelegateCommand(ExecuteOpenRegister);
+            LoginCommand = new AsyncDelegateCommand(ExecuteLoginAsync, CanExecuteCommands);
+            OpenRegisterCommand = new AsyncDelegateCommand(ExecuteOpenRegisterAsync, CanExecuteCommands);
         }
-
-
 
         public string UserName
         {
@@ -49,50 +43,79 @@ namespace InnovateTaskManagerApp.UI.ViewModels
             set { SetProperty(ref _errorText, value); }
         }
 
-        public DelegateCommand LoginCommand { get; private set; }
-        public DelegateCommand OpenRegisterCommand { get; private set; }
+        public bool IsBusy
+        {
+            get { return _isBusy; }
+            private set
+            {
+                if (SetProperty(ref _isBusy, value))
+                {
+                    RaiseCommands();
+                }
+            }
+        }
 
-        private async void ExecuteLogin()
+        public AsyncDelegateCommand LoginCommand { get; }
+        public AsyncDelegateCommand OpenRegisterCommand { get; }
+
+        private bool CanExecuteCommands()
+        {
+            return !IsBusy;
+        }
+
+        private async Task ExecuteLoginAsync()
         {
             try
             {
                 ErrorText = string.Empty;
 
-                LoginRequest request = new LoginRequest();
-                request.UserName = UserName;
-                request.Password = Password;
+                if (string.IsNullOrWhiteSpace(UserName))
+                {
+                    ErrorText = "UserName is required.";
+                    return;
+                }
+
+                if (string.IsNullOrWhiteSpace(Password))
+                {
+                    ErrorText = "Password is required.";
+                    return;
+                }
+
+                IsBusy = true;
+
+                LoginRequest request = new LoginRequest
+                {
+                    UserName = UserName.Trim(),
+                    Password = Password
+                };
 
                 await _authClient.Login(request);
+                await _authClient.GetMe();
 
-                MainWindow mainWindow = _container.Resolve<MainWindow>();
-                mainWindow.Show();
-
-                CloseLoginWindow();
+                _windowService.Show<MainWindow>();
+                _windowService.Close<LoginWindow>();
             }
             catch (Exception ex)
             {
                 ErrorText = ex.Message;
             }
-        }
-
-        private void ExecuteOpenRegister()
-        {
-            RegisterWindow registerWindow = _container.Resolve<RegisterWindow>();
-            registerWindow.Show();
-            CloseLoginWindow();
-        }
-
-        private void CloseLoginWindow()
-        {
-            foreach (var window in System.Windows.Application.Current.Windows)
+            finally
             {
-                var w = window as System.Windows.Window;
-                if (w != null && w.GetType() == typeof(LoginWindow))
-                {
-                    w.Close();
-                    return;
-                }
+                IsBusy = false;
             }
+        }
+
+        private Task ExecuteOpenRegisterAsync()
+        {
+            _windowService.Show<RegisterWindow>();
+            _windowService.Close<LoginWindow>();
+            return Task.CompletedTask;
+        }
+
+        private void RaiseCommands()
+        {
+            LoginCommand.RaiseCanExecuteChanged();
+            OpenRegisterCommand.RaiseCanExecuteChanged();
         }
     }
 }

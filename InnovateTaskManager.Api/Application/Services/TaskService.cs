@@ -1,237 +1,252 @@
 ﻿using Api.Application.Interfaces;
-using Api.Data;
 using Api.Domain.Entities;
 using Api.Domain.Enums;
 using Api.Domain.Exceptions;
 using Api.Dtos;
-using Microsoft.EntityFrameworkCore;
 
-namespace Api.Application.Services
+namespace Api.Application.Services;
+
+public class TaskService : ITaskService
 {
-    public class TaskService : ITaskService
+    private readonly ITaskRepository _tasks;
+    private readonly IProcessRepository _processes;
+    private readonly IPriorityRepository _priorities;
+    private readonly IUserRepository _users;
+
+    public TaskService(
+        ITaskRepository tasks,
+        IProcessRepository processes,
+        IPriorityRepository priorities,
+        IUserRepository users)
     {
-        private readonly ITaskRepository _tasks;
-        private readonly AppDbContext _dbContext;
+        _tasks = tasks;
+        _processes = processes;
+        _priorities = priorities;
+        _users = users;
+    }
 
-        public TaskService(ITaskRepository tasks, AppDbContext dbContext)
+    public async Task<List<TaskResponse>> GetMyTasks(int userId)
+    {
+        User currentUser = await GetCurrentUser(userId);
+
+        List<TaskItem> tasks = CanManageAllTasks(currentUser.Role)
+            ? await _tasks.GetAllWithDetails()
+            : await _tasks.GetAssignedToUserWithDetails(userId);
+
+        return tasks.Select(MapToResponse).ToList();
+    }
+
+    public async Task<TaskResponse> Create(int userId, CreateTaskRequest request)
+    {
+        User currentUser = await GetCurrentUser(userId);
+
+        string title = NormalizeRequiredTitle(request.Title);
+        string? description = NormalizeOptionalText(request.Description);
+        int assignedToUserId = request.AssignedToUserId ?? userId;
+
+        ValidateOptionalPositiveId(request.PriorityId, "PriorityId");
+        ValidateOptionalPositiveId(request.ProcessId, "ProcessId");
+
+        await EnsurePriorityExists(request.PriorityId);
+        await EnsureProcessExists(request.ProcessId);
+        await EnsureAssignedUserAllowed(currentUser, assignedToUserId);
+
+        TaskItem task = new()
         {
-            _tasks = tasks;
-            _dbContext = dbContext;
+            Title = title,
+            Description = description,
+            Status = TaskItemStatus.New,
+            PriorityId = request.PriorityId,
+            ProcessId = request.ProcessId,
+            AssignedToUserId = assignedToUserId,
+            CreatedByUserId = currentUser.Id,
+            DueDate = request.DueDate
+        };
+
+        await _tasks.Add(task);
+        await _tasks.SaveChanges();
+
+        TaskItem? createdTask = await _tasks.GetByIdWithDetails(task.Id);
+        if (createdTask is null)
+            throw new NotFoundException("Created task not found.");
+
+        return MapToResponse(createdTask);
+    }
+
+    public async Task<TaskResponse> GetById(int userId, int id)
+    {
+        User currentUser = await GetCurrentUser(userId);
+
+        TaskItem? task = await _tasks.GetByIdWithDetails(id);
+        if (task is null)
+            throw new NotFoundException("Task not found.");
+
+        EnsureTaskVisible(currentUser, task);
+
+        return MapToResponse(task);
+    }
+
+    public async Task Update(int userId, int id, UpdateTaskRequest request)
+    {
+        User currentUser = await GetCurrentUser(userId);
+
+        TaskItem? task = await _tasks.GetByIdWithDetails(id);
+        if (task is null)
+            throw new NotFoundException("Task not found.");
+
+        EnsureTaskVisible(currentUser, task);
+
+        string title = NormalizeRequiredTitle(request.Title);
+        string? description = NormalizeOptionalText(request.Description);
+
+        ValidateOptionalPositiveId(request.PriorityId, "PriorityId");
+        ValidateOptionalPositiveId(request.ProcessId, "ProcessId");
+
+        await EnsurePriorityExists(request.PriorityId);
+        await EnsureProcessExists(request.ProcessId);
+
+        int assignedToUserId = request.AssignedToUserId ?? task.AssignedToUserId;
+        await EnsureAssignedUserAllowed(currentUser, assignedToUserId);
+
+        task.Title = title;
+        task.Description = description;
+        task.PriorityId = request.PriorityId;
+        task.ProcessId = request.ProcessId;
+        task.AssignedToUserId = assignedToUserId;
+        task.DueDate = request.DueDate;
+
+        if (!string.IsNullOrWhiteSpace(request.Status))
+        {
+            bool parsed = Enum.TryParse(request.Status, true, out TaskItemStatus parsedStatus);
+            if (!parsed)
+                throw new ValidationException("Invalid status.");
+
+            task.Status = parsedStatus;
         }
 
-        public async Task<List<TaskResponse>> GetMyTasks(int userId)
+        if (task.Status == TaskItemStatus.Done)
         {
-            List<TaskItem> tasks = await _tasks.GetByOwnerUserId(userId);
-            List<TaskResponse> result = new List<TaskResponse>();
-
-            foreach (TaskItem task in tasks)
-            {
-                TaskResponse response = await MapToResponse(task);
-                result.Add(response);
-            }
-
-            return result;
+            task.CompletedAt ??= DateTime.UtcNow;
+        }
+        else
+        {
+            task.CompletedAt = null;
         }
 
-        public async Task<TaskResponse> Create(int userId, CreateTaskRequest request)
+        await _tasks.SaveChanges();
+    }
+
+    public async Task Delete(int userId, int id)
+    {
+        User currentUser = await GetCurrentUser(userId);
+
+        TaskItem? task = await _tasks.GetByIdWithDetails(id);
+        if (task is null)
+            throw new NotFoundException("Task not found.");
+
+        EnsureTaskVisible(currentUser, task);
+
+        _tasks.Remove(task);
+        await _tasks.SaveChanges();
+    }
+
+    private async Task<User> GetCurrentUser(int userId)
+    {
+        User? user = await _users.GetById(userId);
+        if (user is null)
+            throw new UnauthorizedAccessException();
+
+        return user;
+    }
+
+    private static bool CanManageAllTasks(string role)
+    {
+        return role == UserRoles.Admin || role == UserRoles.Manager;
+    }
+
+    private static void EnsureTaskVisible(User currentUser, TaskItem task)
+    {
+        if (CanManageAllTasks(currentUser.Role))
+            return;
+
+        if (task.AssignedToUserId == currentUser.Id)
+            return;
+
+        throw new ForbiddenException("You do not have access to this task.");
+    }
+
+    private async Task EnsureAssignedUserAllowed(User currentUser, int assignedToUserId)
+    {
+        if (currentUser.Role == UserRoles.Worker && assignedToUserId != currentUser.Id)
+            throw new ForbiddenException("Worker can assign tasks only to themselves.");
+
+        User? assignedUser = await _users.GetById(assignedToUserId);
+        if (assignedUser is null)
+            throw new ValidationException("Assigned user not found.");
+    }
+
+    private async Task EnsurePriorityExists(int? priorityId)
+    {
+        if (!priorityId.HasValue)
+            return;
+
+        bool exists = await _priorities.Exists(priorityId.Value);
+        if (!exists)
+            throw new ValidationException("Priority not found.");
+    }
+
+    private async Task EnsureProcessExists(int? processId)
+    {
+        if (!processId.HasValue)
+            return;
+
+        bool exists = await _processes.Exists(processId.Value);
+        if (!exists)
+            throw new ValidationException("Process not found.");
+    }
+
+    private static string NormalizeRequiredTitle(string? value)
+    {
+        string result = value?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(result))
+            throw new ValidationException("Title is required.");
+
+        return result;
+    }
+
+    private static string? NormalizeOptionalText(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
+
+        return value.Trim();
+    }
+
+    private static void ValidateOptionalPositiveId(int? value, string fieldName)
+    {
+        if (value.HasValue && value.Value <= 0)
+            throw new ValidationException($"{fieldName} must be greater than 0.");
+    }
+
+    private static TaskResponse MapToResponse(TaskItem task)
+    {
+        return new TaskResponse
         {
-            ValidateTitle(request.Title);
-            ValidatePriorityId(request.PriorityId);
-            ValidateProcessId(request.ProcessId);
-
-            await EnsurePriorityExists(request.PriorityId);
-            await EnsureProcessExistsAndAccessible(userId, request.ProcessId);
-
-            TaskItem task = new TaskItem();
-            task.OwnerUserId = userId;
-            task.Title = request.Title.Trim();
-            task.Description = NormalizeText(request.Description);
-            task.Status = TaskItemStatus.New;
-            task.PriorityId = request.PriorityId;
-            task.ProcessId = request.ProcessId;
-
-            await _tasks.Add(task);
-            await _tasks.SaveChanges();
-
-            TaskItem? createdTask = await _tasks.GetById(task.Id);
-            if (createdTask == null)
-            {
-                throw new NotFoundException("Created task not found");
-            }
-
-            TaskResponse response = await MapToResponse(createdTask);
-            return response;
-        }
-
-        public async Task<TaskResponse> GetById(int userId, int id)
-        {
-            TaskItem? task = await _tasks.GetById(id);
-            if (task == null)
-            {
-                throw new NotFoundException("Task not found");
-            }
-
-            if (task.OwnerUserId != userId)
-            {
-                throw new ForbiddenException("You do not have access to this task");
-            }
-
-            TaskResponse response = await MapToResponse(task);
-            return response;
-        }
-
-        public async Task Update(int userId, int id, UpdateTaskRequest request)
-        {
-            ValidateTitle(request.Title);
-            ValidatePriorityId(request.PriorityId);
-            ValidateProcessId(request.ProcessId);
-
-            await EnsurePriorityExists(request.PriorityId);
-            await EnsureProcessExistsAndAccessible(userId, request.ProcessId);
-
-            TaskItem? task = await _tasks.GetById(id);
-            if (task == null)
-            {
-                throw new NotFoundException("Task not found");
-            }
-
-            if (task.OwnerUserId != userId)
-            {
-                throw new ForbiddenException("You do not have access to this task");
-            }
-
-            task.Title = request.Title.Trim();
-            task.Description = NormalizeText(request.Description);
-            task.PriorityId = request.PriorityId;
-            task.ProcessId = request.ProcessId;
-
-            if (!string.IsNullOrWhiteSpace(request.Status))
-            {
-                TaskItemStatus parsedStatus;
-                bool parsed = Enum.TryParse<TaskItemStatus>(request.Status, true, out parsedStatus);
-
-                if (!parsed)
-                {
-                    throw new ValidationException("Invalid status");
-                }
-
-                task.Status = parsedStatus;
-            }
-
-            await _tasks.SaveChanges();
-        }
-
-        public async Task Delete(int userId, int id)
-        {
-            TaskItem? task = await _tasks.GetById(id);
-            if (task == null)
-            {
-                throw new NotFoundException("Task not found");
-            }
-
-            if (task.OwnerUserId != userId)
-            {
-                throw new ForbiddenException("You do not have access to this task");
-            }
-
-            _tasks.Remove(task);
-            await _tasks.SaveChanges();
-        }
-
-        private static void ValidateTitle(string title)
-        {
-            if (string.IsNullOrWhiteSpace(title))
-            {
-                throw new ValidationException("Title is required");
-            }
-        }
-
-        private static void ValidatePriorityId(int? priorityId)
-        {
-            if (priorityId.HasValue && priorityId.Value <= 0)
-            {
-                throw new ValidationException("PriorityId must be greater than 0");
-            }
-        }
-
-        private static void ValidateProcessId(int? processId)
-        {
-            if (processId.HasValue && processId.Value <= 0)
-            {
-                throw new ValidationException("ProcessId must be greater than 0");
-            }
-        }
-
-        private async Task EnsurePriorityExists(int? priorityId)
-        {
-            if (!priorityId.HasValue)
-            {
-                return;
-            }
-
-            bool exists = await _dbContext.Priorities.AnyAsync(priority => priority.Id == priorityId.Value);
-            if (!exists)
-            {
-                throw new ValidationException("Priority not found");
-            }
-        }
-
-        private async Task EnsureProcessExistsAndAccessible(int userId, int? processId)
-        {
-            if (!processId.HasValue)
-            {
-                return;
-            }
-
-            ProcessItem? process = await _dbContext.Processes.FirstOrDefaultAsync(x => x.Id == processId.Value);
-            if (process == null)
-            {
-                throw new ValidationException("Process not found");
-            }
-
-            if (process.OwnerUserId != userId)
-            {
-                throw new ForbiddenException("You do not have access to this process");
-            }
-        }
-
-        private static string? NormalizeText(string? value)
-        {
-            if (string.IsNullOrWhiteSpace(value))
-            {
-                return null;
-            }
-
-            return value.Trim();
-        }
-
-        private async Task<TaskResponse> MapToResponse(TaskItem task)
-        {
-            string? processName = null;
-
-            if (task.ProcessId.HasValue)
-            {
-                ProcessItem? process = await _dbContext.Processes
-                    .AsNoTracking()
-                    .FirstOrDefaultAsync(x => x.Id == task.ProcessId.Value);
-
-                if (process != null)
-                {
-                    processName = process.Name;
-                }
-            }
-
-            TaskResponse response = new TaskResponse();
-            response.Id = task.Id;
-            response.Title = task.Title;
-            response.Description = task.Description;
-            response.Status = task.Status.ToString();
-            response.PriorityId = task.PriorityId;
-            response.PriorityName = task.Priority != null ? task.Priority.Name : null;
-            response.ProcessId = task.ProcessId;
-            response.ProcessName = processName;
-
-            return response;
-        }
+            Id = task.Id,
+            Title = task.Title,
+            Description = task.Description,
+            Status = task.Status.ToString(),
+            PriorityId = task.PriorityId,
+            PriorityName = task.Priority?.Name,
+            ProcessId = task.ProcessId,
+            ProcessName = task.Process?.Name,
+            AssignedToUserId = task.AssignedToUserId,
+            AssignedToUserName = task.AssignedToUser.UserName,
+            CreatedByUserId = task.CreatedByUserId,
+            CreatedByUserName = task.CreatedByUser.UserName,
+            CreatedAt = task.CreatedAt,
+            DueDate = task.DueDate,
+            CompletedAt = task.CompletedAt
+        };
     }
 }

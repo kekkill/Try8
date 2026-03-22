@@ -1,7 +1,7 @@
 ﻿using System.Net.Http;
-using InnovateTaskManagerApp.Application.Session;
 using InnovateTaskManagerApp.Application.Interfaces;
 using InnovateTaskManagerApp.Application.Models;
+using InnovateTaskManagerApp.Application.Session;
 
 namespace InnovateTaskManagerApp.Application.Services
 {

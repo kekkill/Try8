@@ -6,5 +6,7 @@ namespace InnovateTaskManagerApp.Application.Interfaces
     {
         Task Register(RegisterRequest request);
         Task<AuthResponse> Login(LoginRequest request);
+        Task<MeResponse> GetMe();
+        void Logout();
     }
 }

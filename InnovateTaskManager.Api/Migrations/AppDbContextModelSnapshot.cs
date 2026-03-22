@@ -91,8 +91,10 @@ namespace Api.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("OwnerUserId", "Name")
+                    b.HasIndex("Name")
                         .IsUnique();
+
+                    b.HasIndex("OwnerUserId");
 
                     b.ToTable("Processes");
                 });
@@ -105,11 +107,23 @@ namespace Api.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("AssignedToUserId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CreatedByUserId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("OwnerUserId")
-                        .HasColumnType("int");
+                    b.Property<DateTime?>("DueDate")
+                        .HasColumnType("datetime2");
 
                     b.Property<int?>("PriorityId")
                         .HasColumnType("int");
@@ -126,6 +140,10 @@ namespace Api.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AssignedToUserId");
+
+                    b.HasIndex("CreatedByUserId");
 
                     b.HasIndex("PriorityId");
 
@@ -162,8 +180,31 @@ namespace Api.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("Api.Domain.Entities.ProcessItem", b =>
+                {
+                    b.HasOne("Api.Domain.Entities.User", "OwnerUser")
+                        .WithMany("OwnedProcesses")
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("OwnerUser");
+                });
+
             modelBuilder.Entity("Api.Domain.Entities.TaskItem", b =>
                 {
+                    b.HasOne("Api.Domain.Entities.User", "AssignedToUser")
+                        .WithMany("AssignedTasks")
+                        .HasForeignKey("AssignedToUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Api.Domain.Entities.User", "CreatedByUser")
+                        .WithMany("CreatedTasks")
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Api.Domain.Entities.PriorityItem", "Priority")
                         .WithMany()
                         .HasForeignKey("PriorityId")
@@ -174,6 +215,10 @@ namespace Api.Migrations
                         .HasForeignKey("ProcessId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.Navigation("AssignedToUser");
+
+                    b.Navigation("CreatedByUser");
+
                     b.Navigation("Priority");
 
                     b.Navigation("Process");
@@ -182,6 +227,15 @@ namespace Api.Migrations
             modelBuilder.Entity("Api.Domain.Entities.ProcessItem", b =>
                 {
                     b.Navigation("Tasks");
+                });
+
+            modelBuilder.Entity("Api.Domain.Entities.User", b =>
+                {
+                    b.Navigation("AssignedTasks");
+
+                    b.Navigation("CreatedTasks");
+
+                    b.Navigation("OwnedProcesses");
                 });
 #pragma warning restore 612, 618
         }

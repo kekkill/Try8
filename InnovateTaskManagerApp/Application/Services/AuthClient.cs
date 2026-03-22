@@ -29,12 +29,23 @@ namespace InnovateTaskManagerApp.Application.Services
 
             if (string.IsNullOrWhiteSpace(auth.Token))
             {
-                throw new Exception("Token was not returned by server.");
+                throw new InvalidOperationException("Token was not returned by server.");
             }
 
             _session.SetToken(auth.Token);
-
             return auth;
+        }
+
+        public async Task<MeResponse> GetMe()
+        {
+            MeResponse me = await GetAsync<MeResponse>("api/auth/me");
+            _session.SetCurrentUser(me);
+            return me;
+        }
+
+        public void Logout()
+        {
+            _session.Clear();
         }
     }
 }

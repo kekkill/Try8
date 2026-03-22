@@ -1,8 +1,8 @@
-﻿using InnovateTaskManagerApp.Application.Interfaces;
+﻿using System.Collections.ObjectModel;
+using InnovateTaskManagerApp.Application.Commands;
+using InnovateTaskManagerApp.Application.Interfaces;
 using InnovateTaskManagerApp.Application.Models;
-using Prism.Commands;
 using Prism.Mvvm;
-using System.Collections.ObjectModel;
 
 namespace InnovateTaskManagerApp.UI.ViewModels
 {
@@ -14,17 +14,17 @@ namespace InnovateTaskManagerApp.UI.ViewModels
         private int _newPriorityLevel = 1;
         private string _statusMessage = string.Empty;
         private PriorityResponse? _selectedPriority;
+        private bool _isBusy;
 
         public PrioritiesViewModel(IPrioritiesClient prioritiesClient)
         {
             _prioritiesClient = prioritiesClient;
 
-            LoadCommand = new DelegateCommand(async () => await Load());
-            CreateCommand = new DelegateCommand(async () => await Create());
+            LoadCommand = new AsyncDelegateCommand(LoadAsync, CanExecuteCommands);
+            CreateCommand = new AsyncDelegateCommand(CreateAsync, CanExecuteCommands);
         }
 
-        public ObservableCollection<PriorityResponse> Priorities { get; } =
-            new ObservableCollection<PriorityResponse>();
+        public ObservableCollection<PriorityResponse> Priorities { get; } = new ObservableCollection<PriorityResponse>();
 
         public string NewPriorityName
         {
@@ -50,20 +50,36 @@ namespace InnovateTaskManagerApp.UI.ViewModels
             set { SetProperty(ref _selectedPriority, value); }
         }
 
-        public DelegateCommand LoadCommand { get; }
+        public bool IsBusy
+        {
+            get { return _isBusy; }
+            private set
+            {
+                if (SetProperty(ref _isBusy, value))
+                {
+                    RaiseCommands();
+                }
+            }
+        }
 
-        public DelegateCommand CreateCommand { get; }
+        public AsyncDelegateCommand LoadCommand { get; }
+        public AsyncDelegateCommand CreateCommand { get; }
 
-        public async Task Load()
+        private bool CanExecuteCommands()
+        {
+            return !IsBusy;
+        }
+
+        public async Task LoadAsync()
         {
             try
             {
+                IsBusy = true;
                 StatusMessage = string.Empty;
 
                 var items = await _prioritiesClient.GetAll();
 
                 Priorities.Clear();
-
                 foreach (PriorityResponse item in items)
                 {
                     Priorities.Add(item);
@@ -75,22 +91,32 @@ namespace InnovateTaskManagerApp.UI.ViewModels
             {
                 StatusMessage = "Load failed: " + ex.Message;
             }
+            finally
+            {
+                IsBusy = false;
+            }
         }
 
-        public async Task Create()
+        public async Task CreateAsync()
         {
             try
             {
+                if (string.IsNullOrWhiteSpace(NewPriorityName))
+                {
+                    StatusMessage = "Priority name is required.";
+                    return;
+                }
+
+                IsBusy = true;
                 StatusMessage = string.Empty;
 
                 CreatePriorityRequest request = new CreatePriorityRequest
                 {
-                    Name = NewPriorityName,
+                    Name = NewPriorityName.Trim(),
                     Level = NewPriorityLevel
                 };
 
                 PriorityResponse created = await _prioritiesClient.Create(request);
-
                 Priorities.Add(created);
 
                 NewPriorityName = string.Empty;
@@ -102,6 +128,16 @@ namespace InnovateTaskManagerApp.UI.ViewModels
             {
                 StatusMessage = "Create failed: " + ex.Message;
             }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        private void RaiseCommands()
+        {
+            LoadCommand.RaiseCanExecuteChanged();
+            CreateCommand.RaiseCanExecuteChanged();
         }
     }
 }

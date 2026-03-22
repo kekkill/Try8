@@ -5,7 +5,6 @@ namespace InnovateTaskManagerApp.Application.Interfaces
     public interface IPrioritiesClient
     {
         Task<List<PriorityResponse>> GetAll();
-
         Task<PriorityResponse> Create(CreatePriorityRequest request);
     }
 }

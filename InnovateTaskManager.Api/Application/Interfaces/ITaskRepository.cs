@@ -1,15 +1,13 @@
 ﻿using Api.Domain.Entities;
 
-namespace Api.Application.Interfaces
+namespace Api.Application.Interfaces;
+
+public interface ITaskRepository
 {
-    public interface ITaskRepository
-    {
-        Task<List<TaskItem>> GetByOwnerUserId(int ownerUserId);
-        Task<TaskItem?> GetById(int id);
-
-        Task Add(TaskItem task);
-        void Remove(TaskItem task);
-
-        Task SaveChanges();
-    }
+    Task<List<TaskItem>> GetAllWithDetails();
+    Task<List<TaskItem>> GetAssignedToUserWithDetails(int userId);
+    Task<TaskItem?> GetByIdWithDetails(int id);
+    Task Add(TaskItem task);
+    void Remove(TaskItem task);
+    Task SaveChanges();
 }

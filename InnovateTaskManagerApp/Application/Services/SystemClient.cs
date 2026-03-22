@@ -15,10 +15,5 @@ namespace InnovateTaskManagerApp.Application.Services
         {
             return await GetAsync<PingResponse>("api/ping", false);
         }
-
-        public async Task<MeResponse> Me()
-        {
-            return await GetAsync<MeResponse>("api/auth/me");
-        }
     }
 }

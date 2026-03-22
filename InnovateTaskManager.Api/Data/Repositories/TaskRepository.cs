@@ -2,51 +2,64 @@
 using Api.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
-namespace Api.Data.Repositories
+namespace Api.Data.Repositories;
+
+public class TaskRepository : ITaskRepository
 {
-    public class TaskRepository : ITaskRepository
+    private readonly AppDbContext _db;
+
+    public TaskRepository(AppDbContext db)
     {
-        private readonly AppDbContext _db;
+        _db = db;
+    }
 
-        public TaskRepository(AppDbContext db)
-        {
-            _db = db;
-        }
+    public Task<List<TaskItem>> GetAllWithDetails()
+    {
+        return _db.Tasks
+            .AsNoTracking()
+            .Include(x => x.Priority)
+            .Include(x => x.Process)
+            .Include(x => x.AssignedToUser)
+            .Include(x => x.CreatedByUser)
+            .OrderByDescending(x => x.Id)
+            .ToListAsync();
+    }
 
-        public async Task<List<TaskItem>> GetByOwnerUserId(int ownerUserId)
-        {
-            IQueryable<TaskItem> query = _db.Tasks
-                .Include(task => task.Priority)
-                .Where(task => task.OwnerUserId == ownerUserId)
-                .OrderByDescending(task => task.Id);
+    public Task<List<TaskItem>> GetAssignedToUserWithDetails(int userId)
+    {
+        return _db.Tasks
+            .AsNoTracking()
+            .Include(x => x.Priority)
+            .Include(x => x.Process)
+            .Include(x => x.AssignedToUser)
+            .Include(x => x.CreatedByUser)
+            .Where(x => x.AssignedToUserId == userId)
+            .OrderByDescending(x => x.Id)
+            .ToListAsync();
+    }
 
-            List<TaskItem> tasks = await query.ToListAsync();
-            return tasks;
-        }
+    public Task<TaskItem?> GetByIdWithDetails(int id)
+    {
+        return _db.Tasks
+            .Include(x => x.Priority)
+            .Include(x => x.Process)
+            .Include(x => x.AssignedToUser)
+            .Include(x => x.CreatedByUser)
+            .SingleOrDefaultAsync(x => x.Id == id);
+    }
 
-        public async Task<TaskItem?> GetById(int id)
-        {
-            IQueryable<TaskItem> query = _db.Tasks
-                .Include(task => task.Priority)
-                .Where(task => task.Id == id);
+    public async Task Add(TaskItem task)
+    {
+        await _db.Tasks.AddAsync(task);
+    }
 
-            TaskItem? task = await query.SingleOrDefaultAsync();
-            return task;
-        }
+    public void Remove(TaskItem task)
+    {
+        _db.Tasks.Remove(task);
+    }
 
-        public async Task Add(TaskItem task)
-        {
-            await _db.Tasks.AddAsync(task);
-        }
-
-        public void Remove(TaskItem task)
-        {
-            _db.Tasks.Remove(task);
-        }
-
-        public async Task SaveChanges()
-        {
-            await _db.SaveChangesAsync();
-        }
+    public Task SaveChanges()
+    {
+        return _db.SaveChangesAsync();
     }
 }

@@ -1,7 +1,8 @@
 ﻿using System.Collections.ObjectModel;
+using System.Linq;
+using InnovateTaskManagerApp.Application.Commands;
 using InnovateTaskManagerApp.Application.Interfaces;
 using InnovateTaskManagerApp.Application.Models;
-using Prism.Commands;
 using Prism.Mvvm;
 
 namespace InnovateTaskManagerApp.UI.ViewModels
@@ -11,136 +12,119 @@ namespace InnovateTaskManagerApp.UI.ViewModels
         private readonly IProcessesClient _processesClient;
 
         private ProcessResponse? _selectedProcess;
-        private string _newName;
-        private string _newDescription;
-        private string _editName;
-        private string _editDescription;
-        private string _statusText;
+        private string _newName = string.Empty;
+        private string _newDescription = string.Empty;
+        private string _editName = string.Empty;
+        private string _editDescription = string.Empty;
+        private string _statusText = "Processes tab is ready.";
+        private bool _isBusy;
 
         public ProcessesViewModel(IProcessesClient processesClient)
         {
             _processesClient = processesClient;
 
             Processes = new ObservableCollection<ProcessResponse>();
+            SelectedProcessTasks = new ObservableCollection<ProcessTaskResponse>();
 
-            _newName = string.Empty;
-            _newDescription = string.Empty;
-
-            _editName = string.Empty;
-            _editDescription = string.Empty;
-
-            _statusText = "Processes tab is ready.";
-
-            RefreshCommand = new DelegateCommand(ExecuteRefresh);
-            CreateCommand = new DelegateCommand(ExecuteCreate);
-            UpdateCommand = new DelegateCommand(ExecuteUpdate);
-            DeleteCommand = new DelegateCommand(ExecuteDelete);
-            ClearSelectionCommand = new DelegateCommand(ExecuteClearSelection);
+            RefreshCommand = new AsyncDelegateCommand(ExecuteRefreshAsync, CanExecuteCommands);
+            CreateCommand = new AsyncDelegateCommand(ExecuteCreateAsync, CanExecuteCommands);
+            UpdateCommand = new AsyncDelegateCommand(ExecuteUpdateAsync, CanExecuteCommands);
+            DeleteCommand = new AsyncDelegateCommand(ExecuteDeleteAsync, CanExecuteCommands);
+            ClearSelectionCommand = new AsyncDelegateCommand(ExecuteClearSelectionAsync, CanExecuteCommands);
         }
 
         public ObservableCollection<ProcessResponse> Processes { get; }
+        public ObservableCollection<ProcessTaskResponse> SelectedProcessTasks { get; }
 
         public ProcessResponse? SelectedProcess
         {
-            get
-            {
-                return _selectedProcess;
-            }
+            get { return _selectedProcess; }
             set
             {
                 bool changed = SetProperty(ref _selectedProcess, value);
-
                 if (changed)
                 {
                     FillEditFieldsFromSelectedProcess();
+                    RefreshSelectedProcessTasks();
                 }
             }
         }
 
         public string NewName
         {
-            get
-            {
-                return _newName;
-            }
-            set
-            {
-                SetProperty(ref _newName, value);
-            }
+            get { return _newName; }
+            set { SetProperty(ref _newName, value); }
         }
 
         public string NewDescription
         {
-            get
-            {
-                return _newDescription;
-            }
-            set
-            {
-                SetProperty(ref _newDescription, value);
-            }
+            get { return _newDescription; }
+            set { SetProperty(ref _newDescription, value); }
         }
 
         public string EditName
         {
-            get
-            {
-                return _editName;
-            }
-            set
-            {
-                SetProperty(ref _editName, value);
-            }
+            get { return _editName; }
+            set { SetProperty(ref _editName, value); }
         }
 
         public string EditDescription
         {
-            get
-            {
-                return _editDescription;
-            }
-            set
-            {
-                SetProperty(ref _editDescription, value);
-            }
+            get { return _editDescription; }
+            set { SetProperty(ref _editDescription, value); }
         }
 
         public string StatusText
         {
-            get
+            get { return _statusText; }
+            set { SetProperty(ref _statusText, value); }
+        }
+
+        public bool IsBusy
+        {
+            get { return _isBusy; }
+            private set
             {
-                return _statusText;
-            }
-            set
-            {
-                SetProperty(ref _statusText, value);
+                if (SetProperty(ref _isBusy, value))
+                {
+                    RaiseCommands();
+                }
             }
         }
 
-        public DelegateCommand RefreshCommand { get; }
+        public AsyncDelegateCommand RefreshCommand { get; }
+        public AsyncDelegateCommand CreateCommand { get; }
+        public AsyncDelegateCommand UpdateCommand { get; }
+        public AsyncDelegateCommand DeleteCommand { get; }
+        public AsyncDelegateCommand ClearSelectionCommand { get; }
 
-        public DelegateCommand CreateCommand { get; }
+        private bool CanExecuteCommands()
+        {
+            return !IsBusy;
+        }
 
-        public DelegateCommand UpdateCommand { get; }
-
-        public DelegateCommand DeleteCommand { get; }
-
-        public DelegateCommand ClearSelectionCommand { get; }
-
-        private async void ExecuteRefresh()
+        private async Task ExecuteRefreshAsync()
         {
             try
             {
-                await LoadAllData();
+                IsBusy = true;
+                StatusText = "Loading processes...";
+
+                await LoadAllDataAsync();
+
                 StatusText = "Processes loaded: " + Processes.Count + ".";
             }
             catch (Exception ex)
             {
                 StatusText = "Load failed: " + ex.Message;
             }
+            finally
+            {
+                IsBusy = false;
+            }
         }
 
-        private async void ExecuteCreate()
+        private async Task ExecuteCreateAsync()
         {
             try
             {
@@ -150,14 +134,18 @@ namespace InnovateTaskManagerApp.UI.ViewModels
                     return;
                 }
 
-                CreateProcessRequest request = new CreateProcessRequest();
-                request.Name = NewName.Trim();
-                request.Description = NormalizeOptionalText(NewDescription);
+                IsBusy = true;
+
+                CreateProcessRequest request = new CreateProcessRequest
+                {
+                    Name = NewName.Trim(),
+                    Description = NormalizeOptionalText(NewDescription)
+                };
 
                 ProcessResponse created = await _processesClient.Create(request);
 
                 ResetCreateFields();
-                await LoadAllData(created.Id);
+                await LoadAllDataAsync(created.Id);
 
                 StatusText = "Process created. Id = " + created.Id;
             }
@@ -165,9 +153,13 @@ namespace InnovateTaskManagerApp.UI.ViewModels
             {
                 StatusText = "Create failed: " + ex.Message;
             }
+            finally
+            {
+                IsBusy = false;
+            }
         }
 
-        private async void ExecuteUpdate()
+        private async Task ExecuteUpdateAsync()
         {
             try
             {
@@ -183,14 +175,18 @@ namespace InnovateTaskManagerApp.UI.ViewModels
                     return;
                 }
 
+                IsBusy = true;
+
                 int processId = SelectedProcess.Id;
 
-                UpdateProcessRequest request = new UpdateProcessRequest();
-                request.Name = EditName.Trim();
-                request.Description = NormalizeOptionalText(EditDescription);
+                UpdateProcessRequest request = new UpdateProcessRequest
+                {
+                    Name = EditName.Trim(),
+                    Description = NormalizeOptionalText(EditDescription)
+                };
 
                 await _processesClient.Update(processId, request);
-                await LoadAllData(processId);
+                await LoadAllDataAsync(processId);
 
                 StatusText = "Process updated. Id = " + processId;
             }
@@ -198,9 +194,13 @@ namespace InnovateTaskManagerApp.UI.ViewModels
             {
                 StatusText = "Update failed: " + ex.Message;
             }
+            finally
+            {
+                IsBusy = false;
+            }
         }
 
-        private async void ExecuteDelete()
+        private async Task ExecuteDeleteAsync()
         {
             try
             {
@@ -210,13 +210,12 @@ namespace InnovateTaskManagerApp.UI.ViewModels
                     return;
                 }
 
-                ProcessResponse processToDelete = SelectedProcess;
-                int id = processToDelete.Id;
+                IsBusy = true;
 
+                int id = SelectedProcess.Id;
                 await _processesClient.Delete(id);
 
-                Processes.Remove(processToDelete);
-                SelectedProcess = null;
+                await LoadAllDataAsync();
 
                 StatusText = "Process deleted. Id = " + id;
             }
@@ -224,15 +223,20 @@ namespace InnovateTaskManagerApp.UI.ViewModels
             {
                 StatusText = "Delete failed: " + ex.Message;
             }
+            finally
+            {
+                IsBusy = false;
+            }
         }
 
-        private void ExecuteClearSelection()
+        private Task ExecuteClearSelectionAsync()
         {
             SelectedProcess = null;
             StatusText = "Selection cleared.";
+            return Task.CompletedTask;
         }
 
-        private async Task LoadAllData(int? processIdToReselect = null)
+        private async Task LoadAllDataAsync(int? processIdToReselect = null)
         {
             int? selectedProcessId = processIdToReselect;
 
@@ -241,41 +245,19 @@ namespace InnovateTaskManagerApp.UI.ViewModels
                 selectedProcessId = SelectedProcess.Id;
             }
 
-            StatusText = "Loading processes...";
-
             List<ProcessResponse> items = await _processesClient.GetMyProcesses();
-
-            Processes.Clear();
-
-            foreach (ProcessResponse item in items)
-            {
-                Processes.Add(item);
-            }
+            ReplaceCollection(Processes, items);
 
             SelectedProcess = null;
 
             if (selectedProcessId.HasValue)
             {
-                ProcessResponse? processToSelect = FindProcessById(selectedProcessId.Value);
-
+                ProcessResponse? processToSelect = Processes.FirstOrDefault(x => x.Id == selectedProcessId.Value);
                 if (processToSelect != null)
                 {
                     SelectedProcess = processToSelect;
                 }
             }
-        }
-
-        private ProcessResponse? FindProcessById(int id)
-        {
-            foreach (ProcessResponse process in Processes)
-            {
-                if (process.Id == id)
-                {
-                    return process;
-                }
-            }
-
-            return null;
         }
 
         private void FillEditFieldsFromSelectedProcess()
@@ -290,6 +272,17 @@ namespace InnovateTaskManagerApp.UI.ViewModels
             EditDescription = SelectedProcess.Description ?? string.Empty;
         }
 
+        private void RefreshSelectedProcessTasks()
+        {
+            if (SelectedProcess == null)
+            {
+                SelectedProcessTasks.Clear();
+                return;
+            }
+
+            ReplaceCollection(SelectedProcessTasks, SelectedProcess.Tasks);
+        }
+
         private void ResetCreateFields()
         {
             NewName = string.Empty;
@@ -300,9 +293,10 @@ namespace InnovateTaskManagerApp.UI.ViewModels
         {
             EditName = string.Empty;
             EditDescription = string.Empty;
+            SelectedProcessTasks.Clear();
         }
 
-        private string? NormalizeOptionalText(string? text)
+        private static string? NormalizeOptionalText(string? text)
         {
             if (string.IsNullOrWhiteSpace(text))
             {
@@ -310,6 +304,25 @@ namespace InnovateTaskManagerApp.UI.ViewModels
             }
 
             return text.Trim();
+        }
+
+        private void RaiseCommands()
+        {
+            RefreshCommand.RaiseCanExecuteChanged();
+            CreateCommand.RaiseCanExecuteChanged();
+            UpdateCommand.RaiseCanExecuteChanged();
+            DeleteCommand.RaiseCanExecuteChanged();
+            ClearSelectionCommand.RaiseCanExecuteChanged();
+        }
+
+        private static void ReplaceCollection<T>(ObservableCollection<T> collection, IEnumerable<T> items)
+        {
+            collection.Clear();
+
+            foreach (T item in items)
+            {
+                collection.Add(item);
+            }
         }
     }
 }
